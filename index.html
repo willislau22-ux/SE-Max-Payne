@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAX PAYNE: OFFICE NOIR — Stage 2 (Third-Person Gunplay)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="viewport">
+    <canvas id="glcanvas"></canvas>
+    <div id="vignette" class="vignette"></div>
+    <div id="damage-flash"></div>
+
+    <!-- Top Noir Header -->
+    <div id="hud-top">
+      <div class="title-block">
+        <div class="game-title">MAX PAYNE <span class="accent">// OFFICE NOIR</span></div>
+        <div id="zone-line" class="stage-tag">ZONE A // PANTRY &amp; BREAK AREA</div>
+      </div>
+
+      <div class="mission-counter">
+        <span id="stage-counter-label" class="mc-label">STAGE 1 // HOSTILES</span>
+        <span id="hostiles-count" class="mc-val">10 / 10</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-stage2" class="noir-btn noir-btn-boss">STAGE 2: DUO BOSS</button>
+        <button id="btn-cam" class="noir-btn">CAM: OTS RIGHT</button>
+        <button id="btn-sound" class="noir-btn">SFX: ON</button>
+        <button id="btn-lighting" class="noir-btn">NOIR NIGHT</button>
+        <button id="btn-restart" class="noir-btn">RESTART</button>
+      </div>
+    </div>
+
+    <!-- Stage 2 Dual Boss Health Bars (M20 Pro + D5W) -->
+    <div id="boss-hud" class="hidden">
+      <div class="boss-row" id="boss-row-m20">
+        <div class="boss-header">
+          <span class="boss-name">LYNX M20 PRO <span class="boss-role">// ROCKET QUADRUPED</span></span>
+          <span id="boss-hp-text" class="boss-hp-text">500 / 500</span>
+        </div>
+        <div class="boss-bar-track">
+          <div id="boss-hp-fill" class="boss-bar-fill"></div>
+        </div>
+        <div id="boss-status" class="boss-status">ROCKET TURRET ONLINE — SHOOT TURRET FOR 1.6X CRIT OR INTERCEPT ROCKETS</div>
+      </div>
+
+      <div class="boss-row boss-row-d5w" id="boss-row-d5w">
+        <div class="boss-header">
+          <span class="boss-name boss-name-d5w">
+            <span id="d5w-alert-lamp" class="alert-lamp"></span>
+            PUDU D5W <span class="boss-role">// DUAL PISTOLS + BATTERY LAUNCHER</span>
+          </span>
+          <span id="d5w-hp-text" class="boss-hp-text boss-hp-d5w">400 / 400</span>
+        </div>
+        <div class="boss-bar-track boss-bar-track-d5w">
+          <div id="d5w-hp-fill" class="boss-bar-fill boss-bar-fill-d5w"></div>
+        </div>
+        <div id="d5w-status" class="boss-status">WATCH INDICATOR LIGHT FOR DUAL PISTOLS — SHOOT FLYING BATTERIES MID-AIR</div>
+      </div>
+
+      <div id="duo-tactic-line" class="duo-tactic-line">COORDINATED ASSAULT // PINCER CROSSFIRE ENGAGED</div>
+    </div>
+
+    <!-- Zone / Combat Feed -->
+    <div id="feed-box"></div>
+
+    <!-- Tactical 2D Minimap -->
+    <div id="minimap-panel">
+      <div class="minimap-header">
+        <span>FLOORPLAN RADAR</span>
+        <span id="stance-badge">STAND</span>
+      </div>
+      <canvas id="minimap" width="184" height="270"></canvas>
+    </div>
+
+    <!-- Dynamic Reticle (expands with weapon spread) -->
+    <div id="reticle">
+      <i class="r-top"></i>
+      <i class="r-bot"></i>
+      <i class="r-left"></i>
+      <i class="r-right"></i>
+      <i class="r-dot"></i>
+    </div>
+    <div id="hitmarker"></div>
+
+    <!-- Bottom Max Payne 2 Combat HUD -->
+    <div id="hud-combat">
+      <!-- Left: 5-Segment Health + Bullet Time Meter -->
+      <div class="vitals-panel">
+        <div class="vital-row">
+          <div class="vital-label">HEALTH <span id="hp-text">5 / 5</span></div>
+          <div id="health-bars" class="health-bars">
+            <div class="hp-seg active"></div>
+            <div class="hp-seg active"></div>
+            <div class="hp-seg active"></div>
+            <div class="hp-seg active"></div>
+            <div class="hp-seg active"></div>
+          </div>
+        </div>
+        <div class="vital-row">
+          <div class="vital-label">BULLET TIME <span id="bt-state">READY</span></div>
+          <div class="bt-track">
+            <div id="bt-fill" class="bt-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Compact Controls Reminder -->
+      <div class="controls-strip">
+        <span><kbd>LMB</kbd> Fire</span>
+        <span><kbd>RMB</kbd>/<kbd>BT+Space</kbd> Shootdodge</span>
+        <span><kbd>Shift</kbd> Bullet Time</span>
+        <span><kbd>Space</kbd> Jump</span>
+        <span><kbd>C</kbd>/<kbd>Ctrl</kbd> Crouch</span>
+        <span><kbd>V</kbd> 3rd-Person Angle</span>
+        <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>/Wheel Weapons</span>
+        <span><kbd>R</kbd> Reload</span>
+      </div>
+
+      <!-- Right: Active Weapon & Magazine -->
+      <div class="weapon-panel">
+        <div class="weapon-tabs">
+          <span id="wtab-0" class="wtab active">1 PISTOL</span>
+          <span id="wtab-1" class="wtab">2 SHOTGUN</span>
+          <span id="wtab-2" class="wtab">3 SMG</span>
+        </div>
+        <div class="ammo-line">
+          <span id="weapon-name" class="weapon-name">9MM BERETTA</span>
+          <span id="ammo-count" class="ammo-count">16 / 16</span>
+        </div>
+        <div id="reload-bar-wrap" class="reload-wrap hidden">
+          <div id="reload-bar-fill" class="reload-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start / Pause / End Overlay -->
+    <div id="overlay">
+      <div class="noir-card">
+        <div id="overlay-kicker" class="card-kicker">STAGE 1 + STAGE 2 // MAX PAYNE 2 THIRD-PERSON ACTION</div>
+        <h1 id="overlay-title">THE NIGHT SHIFT</h1>
+        <p id="overlay-copy" class="card-copy">
+          The office went dark after hours. Armed cleaners swept in through the corridor past the Suprema gates.
+          Use the waist-high cubicle partitions for cover, dive in slow-motion <strong>Shootdodge</strong>, clear all 10 hostiles, and enter the Robot Showroom to face the coordinated <strong>Lynx M20 Pro &amp; Pudu D5W</strong> boss duo.
+        </p>
+        <div class="briefing-grid">
+          <div><strong>SHOOTDODGE</strong><span><kbd>Right-Click</kbd>, <kbd>F</kbd>, or <kbd>Space</kbd> during Bullet Time to leap forward in 0.3x slow-mo with 360° air aim</span></div>
+          <div><strong>3RD-PERSON ANGLES</strong><span>Press <kbd>V</kbd> (or click CAM) to cycle Over-Shoulder Right, Over-Shoulder Left, and Classic Wide TPS</span></div>
+          <div><strong>CROUCH &amp; BULLET TIME</strong><span><kbd>C</kbd>/<kbd>Ctrl</kbd> full cubicle cover &middot; <kbd>Shift</kbd>/<kbd>Q</kbd> 0.3x Bullet Time (refills on hits &amp; kills)</span></div>
+          <div><strong>3 WEAPONS</strong><span><kbd>1</kbd> Pistol &middot; <kbd>2</kbd> Pump Shotgun &middot; <kbd>3</kbd> Ingram SMG (or Scroll Wheel)</span></div>
+        </div>
+        <div class="start-btn-row">
+          <button id="btn-play" class="enter-btn">START STAGE 1 (OFFICE CORRIDOR)</button>
+          <button id="btn-play-stage2" class="enter-btn enter-btn-boss">JUMP TO STAGE 2 (M20 PRO + D5W DUO BOSS)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="enemyFaces.js"></script>
+  <script src="textures.js"></script>
+  <script src="mapData.js"></script>
+  <script src="engine3d.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
